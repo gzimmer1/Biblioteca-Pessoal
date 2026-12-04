@@ -42,6 +42,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   Expanded(child: StatisticCard(label: 'Concluídos', value: '$concluidos', icon: Icons.check_circle)),
                 ]),
                 const SizedBox(height: 28),
+                FilledButton.icon(onPressed: () async { await Navigator.pushNamed(context, '/novo-livro'); if (mounted) _recarregar(); }, icon: const Icon(Icons.add), label: const Text('Cadastrar livro')),
+                const SizedBox(height: 12),
                 OutlinedButton.icon(
                   onPressed: () async { await Navigator.pushNamed(context, '/livros'); if (mounted) _recarregar(); },
                   icon: const Icon(Icons.library_books),

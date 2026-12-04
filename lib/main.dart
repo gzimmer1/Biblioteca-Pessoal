@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/livros_screen.dart';
+import 'screens/livro_form_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,6 +30,7 @@ class BibliotecaApp extends StatelessWidget {
       routes: {
         '/': (_) => const HomeScreen(),
         '/livros': (_) => const LivrosScreen(),
+        '/novo-livro': (_) => const LivroFormScreen(),
       },
     );
   }
