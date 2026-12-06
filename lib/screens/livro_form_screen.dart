@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/livro.dart';
 import '../services/livro_service.dart';
+import '../utils/livro_validators.dart';
 
 class LivroFormScreen extends StatefulWidget {
   const LivroFormScreen({super.key, this.livro});
@@ -19,7 +20,6 @@ class _LivroFormScreenState extends State<LivroFormScreen> {
   late final TextEditingController _genero;
   late final TextEditingController _ano;
   late final TextEditingController _observacoes;
-
   StatusLeitura _status = StatusLeitura.queroLer;
   double _avaliacao = 0;
   bool _salvando = false;
@@ -49,60 +49,36 @@ class _LivroFormScreenState extends State<LivroFormScreen> {
     super.dispose();
   }
 
-  String? _obrigatorio(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Campo obrigatório';
-    return null;
-  }
-
-  String? _validarAno(String? value) {
-    if (value == null || value.trim().isEmpty) return 'Campo obrigatório';
-    final ano = int.tryParse(value);
-    if (ano == null || ano < 0 || ano > DateTime.now().year) {
-      return 'Informe um ano válido';
-    }
-    return null;
-  }
-
   Future<void> _salvar() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _salvando = true);
-
     try {
-      if (_editando) {
-        await LivroService.instance.atualizar(
-          widget.livro!.copyWith(
-            titulo: _titulo.text.trim(),
-            autor: _autor.text.trim(),
-            genero: _genero.text.trim(),
-            anoPublicacao: int.parse(_ano.text),
-            status: _status,
-            avaliacao: _avaliacao,
-            observacoes: _observacoes.text.trim(),
-          ),
-        );
-      } else {
-        await LivroService.instance.adicionar(
-          titulo: _titulo.text.trim(),
-          autor: _autor.text.trim(),
-          genero: _genero.text.trim(),
-          anoPublicacao: int.parse(_ano.text),
-          status: _status,
-          avaliacao: _avaliacao,
-          observacoes: _observacoes.text.trim(),
-        );
-      }
-
+      final resultado = _editando
+          ? await LivroService.instance.atualizar(widget.livro!.copyWith(
+              titulo: _titulo.text.trim(),
+              autor: _autor.text.trim(),
+              genero: _genero.text.trim(),
+              anoPublicacao: int.parse(_ano.text),
+              status: _status,
+              avaliacao: _avaliacao,
+              observacoes: _observacoes.text.trim(),
+            ))
+          : await LivroService.instance.adicionar(
+              titulo: _titulo.text.trim(),
+              autor: _autor.text.trim(),
+              genero: _genero.text.trim(),
+              anoPublicacao: int.parse(_ano.text),
+              status: _status,
+              avaliacao: _avaliacao,
+              observacoes: _observacoes.text.trim(),
+            );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_editando ? 'Livro atualizado!' : 'Livro cadastrado!')),
+      Navigator.pop(
+        context,
+        resultado.aviso ?? (_editando ? 'Livro atualizado!' : 'Livro cadastrado!'),
       );
-      Navigator.pop(context);
     } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Não foi possível salvar: $error')),
-        );
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Não foi possível salvar: $error')));
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
@@ -112,87 +88,35 @@ class _LivroFormScreenState extends State<LivroFormScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: Text(_editando ? 'Editar livro' : 'Novo livro')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(20),
-          children: [
-            TextFormField(
-              controller: _titulo,
-              decoration: const InputDecoration(labelText: 'Título'),
-              validator: _obrigatorio,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _autor,
-              decoration: const InputDecoration(labelText: 'Autor'),
-              validator: _obrigatorio,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _genero,
-              decoration: const InputDecoration(labelText: 'Gênero'),
-              validator: _obrigatorio,
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _ano,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Ano de publicação'),
-              validator: _validarAno,
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<StatusLeitura>(
-              value: _status,
-              decoration: const InputDecoration(labelText: 'Status de leitura'),
-              items: StatusLeitura.values
-                  .map(
-                    (status) => DropdownMenuItem(
-                      value: status,
-                      child: Text(status.label),
-                    ),
-                  )
-                  .toList(),
-              onChanged: (value) {
-                if (value != null) setState(() => _status = value);
-              },
-            ),
-            const SizedBox(height: 14),
-            Text(
-              _avaliacao == 0
-                  ? 'Avaliação: sem avaliação'
-                  : 'Avaliação: ${_avaliacao.toStringAsFixed(1)} / 5',
-            ),
-            Slider(
-              value: _avaliacao,
-              min: 0,
-              max: 5,
-              divisions: 10,
-              label: _avaliacao.toStringAsFixed(1),
-              onChanged: (value) => setState(() => _avaliacao = value),
-            ),
-            const SizedBox(height: 8),
-            TextFormField(
-              controller: _observacoes,
-              maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Observações (opcional)',
-                alignLabelWithHint: true,
+      body: SafeArea(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              TextFormField(controller: _titulo, decoration: const InputDecoration(labelText: 'Título'), validator: LivroValidators.obrigatorio),
+              const SizedBox(height: 14),
+              TextFormField(controller: _autor, decoration: const InputDecoration(labelText: 'Autor'), validator: LivroValidators.obrigatorio),
+              const SizedBox(height: 14),
+              TextFormField(controller: _genero, decoration: const InputDecoration(labelText: 'Gênero'), validator: LivroValidators.obrigatorio),
+              const SizedBox(height: 14),
+              TextFormField(controller: _ano, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Ano de publicação'), validator: LivroValidators.ano),
+              const SizedBox(height: 14),
+              DropdownButtonFormField<StatusLeitura>(
+                value: _status,
+                decoration: const InputDecoration(labelText: 'Status de leitura'),
+                items: StatusLeitura.values.map((status) => DropdownMenuItem(value: status, child: Text(status.label))).toList(),
+                onChanged: (value) { if (value != null) setState(() => _status = value); },
               ),
-            ),
-            const SizedBox(height: 28),
-            FilledButton.icon(
-              onPressed: _salvando ? null : _salvar,
-              icon: _salvando
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save),
-              label: Text(_salvando ? 'Salvando...' : 'Salvar livro'),
-            ),
-          ],
+              const SizedBox(height: 14),
+              Text(_avaliacao == 0 ? 'Avaliação: sem avaliação' : 'Avaliação: ${_avaliacao.toStringAsFixed(1)} / 5'),
+              Slider(value: _avaliacao, min: 0, max: 5, divisions: 10, label: _avaliacao.toStringAsFixed(1), onChanged: (value) => setState(() => _avaliacao = value)),
+              const SizedBox(height: 8),
+              TextFormField(controller: _observacoes, maxLines: 4, decoration: const InputDecoration(labelText: 'Observações (opcional)', alignLabelWithHint: true)),
+              const SizedBox(height: 28),
+              FilledButton.icon(onPressed: _salvando ? null : _salvar, icon: _salvando ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)) : const Icon(Icons.save), label: Text(_salvando ? 'Salvando...' : 'Salvar livro')),
+            ],
+          ),
         ),
       ),
     );

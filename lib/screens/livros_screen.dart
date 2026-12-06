@@ -6,6 +6,7 @@ import '../widgets/empty_state.dart';
 import '../widgets/livro_card.dart';
 import '../widgets/status_chip.dart';
 import 'livro_form_screen.dart';
+import 'livro_details_screen.dart';
 
 class LivrosScreen extends StatefulWidget {
   const LivrosScreen({super.key});
@@ -19,11 +20,11 @@ class _LivrosScreenState extends State<LivrosScreen> {
   List<Livro> _livros = [];
   bool _carregando = true;
   String _filtro = 'Todos';
+  String _ordenacao = 'Título';
 
   @override
   void initState() {
     super.initState();
-    _search.addListener(() => setState(() {}));
     _carregar();
   }
 
@@ -38,6 +39,7 @@ class _LivrosScreenState extends State<LivrosScreen> {
     setState(() => _carregando = true);
     try {
       _livros = await LivroService.instance.carregarLivros();
+      _ordenar();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -51,25 +53,43 @@ class _LivrosScreenState extends State<LivrosScreen> {
 
   List<Livro> get _filtrados {
     final query = _search.text.toLowerCase();
-    return _livros.where((livro) {
+    final result = _livros.where((livro) {
       final texto = '${livro.titulo} ${livro.autor}'.toLowerCase();
       final combinaTexto = texto.contains(query);
       final combinaFiltro = _filtro == 'Todos' || livro.status.label == _filtro;
       return combinaTexto && combinaFiltro;
     }).toList();
+    result.sort((a, b) => _ordenacao == 'Autor'
+        ? a.autor.toLowerCase().compareTo(b.autor.toLowerCase())
+        : a.titulo.toLowerCase().compareTo(b.titulo.toLowerCase()));
+    return result;
+  }
+
+  void _ordenar() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _abrirDetalhes(Livro livro) async {
-    await Navigator.push(
+    final mensagem = await Navigator.push<String>(
       context,
       MaterialPageRoute(builder: (_) => LivroDetailsScreen(livro: livro)),
     );
-    if (mounted) await _carregar();
+    if (mounted) {
+      await _carregar();
+      if (mensagem != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensagem)));
+      }
+    }
   }
 
   Future<void> _novoLivro() async {
-    await Navigator.pushNamed(context, '/novo-livro');
-    if (mounted) await _carregar();
+    final mensagem = await Navigator.pushNamed<String>(context, '/novo-livro');
+    if (mounted) {
+      await _carregar();
+      if (mensagem != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(mensagem)));
+      }
+    }
   }
 
   @override
@@ -88,10 +108,23 @@ class _LivrosScreenState extends State<LivrosScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                   child: TextField(
                     controller: _search,
+                    onChanged: (_) => setState(() {}),
                     decoration: const InputDecoration(
                       prefixIcon: Icon(Icons.search),
                       hintText: 'Pesquisar por título ou autor',
                     ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: DropdownButtonFormField<String>(
+                    value: _ordenacao,
+                    decoration: const InputDecoration(labelText: 'Ordenar por'),
+                    items: const [
+                      DropdownMenuItem(value: 'Título', child: Text('Título')),
+                      DropdownMenuItem(value: 'Autor', child: Text('Autor')),
+                    ],
+                    onChanged: (value) => setState(() => _ordenacao = value ?? 'Título'),
                   ),
                 ),
                 SingleChildScrollView(
@@ -144,105 +177,6 @@ class _LivrosScreenState extends State<LivrosScreen> {
                 ),
               ],
             ),
-    );
-  }
-}
-
-class LivroDetailsScreen extends StatelessWidget {
-  const LivroDetailsScreen({super.key, required this.livro});
-
-  final Livro livro;
-
-  Future<void> _excluir(BuildContext context) async {
-    final confirmar = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Excluir livro?'),
-        content: Text('“${livro.titulo}” será removido da biblioteca.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Excluir'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmar == true && context.mounted) {
-      await LivroService.instance.excluir(livro.id);
-      if (context.mounted) Navigator.pop(context);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detalhes do livro'),
-        actions: [
-          IconButton(
-            onPressed: () => _excluir(context),
-            icon: const Icon(Icons.delete_outline),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            livro.titulo,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Text(livro.autor, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 16),
-          StatusChip(status: livro.status),
-          const Divider(height: 32),
-          _info('Gênero', livro.genero),
-          _info('Ano de publicação', '${livro.anoPublicacao}'),
-          _info(
-            'Avaliação',
-            livro.avaliacao == 0
-                ? 'Sem avaliação'
-                : '${livro.avaliacao.toStringAsFixed(1)} / 5',
-          ),
-          if (livro.observacoes.isNotEmpty) _info('Observações', livro.observacoes),
-          const SizedBox(height: 24),
-          FilledButton.icon(
-            onPressed: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => LivroFormScreen(livro: livro),
-                ),
-              );
-              if (context.mounted) Navigator.pop(context);
-            },
-            icon: const Icon(Icons.edit),
-            label: const Text('Editar livro'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _info(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Text(value),
-        ],
-      ),
     );
   }
 }

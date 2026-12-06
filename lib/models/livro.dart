@@ -42,16 +42,18 @@ class Livro {
     StatusLeitura? status,
     double? avaliacao,
     String? observacoes,
-  }) => Livro(
-        id: id,
-        titulo: titulo ?? this.titulo,
-        autor: autor ?? this.autor,
-        genero: genero ?? this.genero,
-        anoPublicacao: anoPublicacao ?? this.anoPublicacao,
-        status: status ?? this.status,
-        avaliacao: avaliacao ?? this.avaliacao,
-        observacoes: observacoes ?? this.observacoes,
-      );
+  }) {
+    return Livro(
+      id: id,
+      titulo: titulo ?? this.titulo,
+      autor: autor ?? this.autor,
+      genero: genero ?? this.genero,
+      anoPublicacao: anoPublicacao ?? this.anoPublicacao,
+      status: status ?? this.status,
+      avaliacao: avaliacao ?? this.avaliacao,
+      observacoes: observacoes ?? this.observacoes,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'id': id,
