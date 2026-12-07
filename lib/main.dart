@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/estatisticas_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/livro_form_screen.dart';
 import 'screens/livros_screen.dart';
@@ -34,6 +35,7 @@ class BibliotecaApp extends StatelessWidget {
         '/': (_) => const HomeScreen(),
         '/livros': (_) => const LivrosScreen(),
         '/novo-livro': (_) => const LivroFormScreen(),
+        '/estatisticas': (_) => const EstatisticasScreen(),
       },
     );
   }

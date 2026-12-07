@@ -53,6 +53,13 @@ class _HomeScreenState extends State<HomeScreen> with RouteAware {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Minha Biblioteca'),
+        actions: [
+          IconButton(
+            tooltip: 'Estatísticas',
+            onPressed: () => Navigator.pushNamed(context, '/estatisticas'),
+            icon: const Icon(Icons.bar_chart),
+          ),
+        ],
       ),
       body: SafeArea(
         child: FutureBuilder<List<Livro>>(
