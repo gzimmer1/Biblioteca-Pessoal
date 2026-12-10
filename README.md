@@ -123,10 +123,13 @@ test/
 
 docs/
 ├── fluxo-telas.png
-├── fluxo-telas.mmd
 ├── arquitetura.png
-├── arquitetura.mmd
 └── imagens/
+    └── biblioteca.png
+    └── detalhes.png
+    └── estatisticas.png
+    └── formulario.png
+    └── tela-inicial.png
 ```
 
 Os modelos representam os dados. Os serviços concentram persistência e cálculos. As telas coordenam a navegação e as interações. Os widgets reúnem componentes reutilizáveis.
@@ -201,3 +204,4 @@ Os testes incluídos verificam regras dos validadores e operações básicas do 
 
 ## Vídeo da demonstração
 
+- https://youtu.be/ozg1qCAiSoc
